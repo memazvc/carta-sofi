@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Perdóname Sofi — Carta interactiva</title>
+  <style>
+    :root{--bg:#0b1220;--card:#0f1724;--accent:#f48fb1;--muted:#9aa6b2}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:Inter, system-ui, -apple-system,'Segoe UI',Roboto,Arial;background:linear-gradient(180deg,#0b1220 0%, #071022 100%);color:#e6eef6;display:flex;align-items:center;justify-content:center;padding:24px}
+    .wrap{width:920px;max-width:100%;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:16px;padding:20px;box-shadow:0 10px 40px rgba(2,6,23,0.7);position:relative;overflow:hidden}
+    header{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#4f46e5);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:20px}
+    h1{margin:0;font-size:20px}
+    .lead{margin:0;color:var(--muted);font-size:13px}
+
+    .content{display:grid;grid-template-columns:1fr 360px;gap:18px;margin-top:16px}
+    .card{background:rgba(255,255,255,0.02);padding:16px;border-radius:12px}
+    .preview{min-height:240px;padding:14px;border-radius:10px;background:linear-gradient(180deg, rgba(255,255,255,0.012), rgba(255,255,255,0.01))}
+    .message{white-space:pre-wrap;font-size:15px;line-height:1.5;color:#f3eef6}
+
+    /* Máquina de escribir */
+    .typewriter {
+      border-right: 2px solid var(--accent);
+      white-space: pre-wrap;
+      overflow: hidden;
+      animation: blink 0.8s infinite;
+      min-height: 180px;
+    }
+    @keyframes blink { 50% { border-color: transparent; } }
+
+    /* Hearts game */
+    #gameArea{position:relative;width:100%;height:180px;background:linear-gradient(90deg, rgba(255,255,255,0.02), transparent);border-radius:10px;overflow:hidden}
+    .hearts{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:auto}
+    .heart{position:absolute;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;font-weight:700;transition:transform 0.08s linear}
+    .heart.floating{pointer-events:none;animation:floatUp 2200ms cubic-bezier(.2,.9,.2,1) forwards}
+    @keyframes floatUp{from{transform:translateY(110%);opacity:1}to{transform:translateY(-120%);opacity:0}}
+
+    .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    button{cursor:pointer;padding:10px 12px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent),#7c4dff);color:#071022;font-weight:700}
+    button.ghost{background:transparent;color:var(--muted);border:1px solid rgba(255,255,255,0.04)}
+    .small{font-size:13px;padding:8px 10px}
+
+    footer{margin-top:12px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* Responsive */
+    @media (max-width:920px){
+      .content{grid-template-columns:1fr}
+      .preview{order:1}
+      .card.side{order:2}
+    }
+    @media (max-width:500px){
+      h1{font-size:18px}
+      .lead{font-size:12px}
+      button{font-size:12px;padding:8px 10px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">♥</div>
+      <div>
+        <h1>Para Sofi, con todo mi corazón</h1>
+        <div class="lead">Abre la carta, juega un momento tierno y escucha la canción que elijas.</div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="toggleConfetti" class="ghost small">✨ Confeti</button>
+        <button id="downloadBtn" class="small ghost">Descargar PDF</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="card">
+        <div class="preview">
+          <div class="message typewriter" id="previewMessage"></div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;justify-content:space-between;align-items:center">
+          <div style="font-size:14px;color:var(--muted)">Mini-juego</div>
+          <div style="font-size:13px;color:var(--muted)">Atrapa <strong id="targetCount">3</strong> corazones</div>
+        </div>
+
+        <div id="gameArea" style="margin-top:8px">
+          <div id="heartsContainer" class="hearts" aria-hidden="false"></div>
+        </div>
+
+        <div style="display:flex;gap:8px;margin-top:10px;align-items:center;flex-wrap:wrap">
+          <button id="startGameBtn">Jugar: Atrapa corazones</button>
+          <div style="color:var(--muted);font-size:14px;margin-left:auto">Puntos: <span id="score">0</span></div>
+        </div>
+
+        <div id="fullMessage" class="card" style="margin-top:12px;display:none;background:linear-gradient(90deg, rgba(255,255,255,0.015), transparent);">
+          <div style="padding:10px">
+            <h3 style="margin:0 0 8px 0;color:#ffd6e8">Mensaje completo</h3>
+            <div style="color:#f6eef6" id="fullText"></div>
+          </div>
+        </div>
+
+        <footer>Si la música no suena, pulsa "Jugar" o toca la pantalla para permitir la reproducción (restricciones del navegador).</footer>
+      </div>
+
+      <div class="card side">
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div style="font-weight:700">Música de fondo</div>
+
+          <!-- Usar audio en lugar de video -->
+          <audio id="bgMusic" preload="auto" loop>
+            <source src="musica.mp3" type="audio/mpeg">
+            <source src="musica.mp4" type="audio/mp4">
+            Tu navegador no soporta este formato.
+          </audio>
+
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+            <button id="playMusic" class="ghost small">Reproducir música</button>
+            <button id="pauseMusic" class="ghost small">Pausar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Librería jsPDF -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+<script>
+/* --- Texto inicial con efecto máquina de escribir --- */
+const text = `Sofi, mi amada Sofi,
+
+Sé que muchas veces no lo demuestro, sé que muchas cosas básicas no las hago,  
+pero quiero demostrarte que soy capaz de hacer cosas grandes a mi manera por ti.  
+
+Porque te amo,  
+y porque gracias a ti incursioné en este mundo de la programación  
+que se robó mi corazón de la misma manera que tú te robaste el mío.  
+
+¡Oh mi amor!  
+Deseo que nuestra relación siga siendo ese espacio seguro lleno de ternura, confianza y risas.  
+Quiero que dejemos atrás los errores que yo mismo he provocado,  
+y te prometo que todo va a mejorar.
+`;
+
+let i=0;
+function typeWriter(){
+  if(i < text.length){
+    document.getElementById("previewMessage").textContent += text.charAt(i);
+    i++;
+    setTimeout(typeWriter, 40);
+  }
+}
+typeWriter();
+
+/* --- Juego de corazones --- */
+const heartsContainer = document.getElementById('heartsContainer');
+const startBtn = document.getElementById('startGameBtn');
+const scoreEl = document.getElementById('score');
+const target = Number(document.getElementById('targetCount').textContent) || 3;
+const fullMessage = document.getElementById('fullMessage');
+const fullText = document.getElementById('fullText');
+let score = 0, hearts = [], spawning = false, animId=null, spawnIntervalId=null;
+
+function resetGame(){
+  score=0; scoreEl.textContent=score;
+  hearts.forEach(h=>h.el.remove()); hearts=[];
+  fullMessage.style.display='none';
+  if(spawnIntervalId){ clearInterval(spawnIntervalId); spawnIntervalId=null; }
+  if(animId){ cancelAnimationFrame(animId); animId=null; }
+}
+
+function createHeart(){
+  const rect=heartsContainer.getBoundingClientRect();
+  const size=28+Math.random()*26;
+  const x=Math.random()*(rect.width-size);
+  const el=document.createElement('div');
+  el.className='heart';
+  el.style.left=x+'px';
+  el.style.top=-size+'px';
+  el.style.fontSize=(size*0.6)+'px';
+  el.textContent='❤';
+  heartsContainer.appendChild(el);
+  const heart={el,x,y:-size,vy:1+Math.random()*1.6,size};
+  el.addEventListener('click',()=>catchHeart(heart));
+  hearts.push(heart);
+}
+
+function catchHeart(heart){
+  heart.el.remove();
+  hearts=hearts.filter(h=>h!==heart);
+  score++; scoreEl.textContent=score;
+  if(score>=target) endGame();
+  else setTimeout(()=>{ if(score<target) createHeart(); },250);
+}
+
+function spawnLoop(){
+  if(spawning) return; spawning=true;
+  for(let i=0;i<3;i++) createHeart();
+  spawnIntervalId=setInterval(()=>{ if(hearts.length<6) createHeart(); },900);
+}
+
+function animate(){
+  const rect=heartsContainer.getBoundingClientRect();
+  for(let i=hearts.length-1;i>=0;i--){
+    const h=hearts[i];
+    h.y+=h.vy;
+    h.el.style.transform=`translateY(${h.y}px)`;
+    h.el.style.left=(h.x+Math.sin(h.y*0.02)*8)+'px';
+    if(h.y-h.size>rect.height){h.el.remove();hearts.splice(i,1);}
+  }
+  animId=requestAnimationFrame(animate);
+}
+
+function startGame(){
+  resetGame(); spawnLoop(); animate();
+  document.getElementById('bgMusic').muted=false;
+  document.getElementById('bgMusic').play().catch(()=>{});
+}
+
+function endGame(){
+  clearInterval(spawnIntervalId); spawnIntervalId=null;
+  cancelAnimationFrame(animId); animId=null;
+  hearts.forEach(h=>h.el.remove()); hearts=[];
+
+  // efecto máquina de escribir en mensaje final
+  fullMessage.style.display='block';
+  fullText.textContent="";
+  const msg = `Sofi, mi vida hermosa,
+
+Sé que he cometido errores, sé que a veces no soy el mejor en las cosas más sencillas,  
+pero hoy quiero pedirte perdón con todo mi corazón.  
+Quiero demostrarte que soy capaz de crear, de esforzarme y de soñar, siempre contigo en mi mente.  
+Tú fuiste la razón por la que descubrí la programación,  
+y ahora este pequeño rincón digital es para recordarte que te amo profundamente.  
+Quiero que nuestra relación siga siendo ese refugio de ternura, confianza y risas.  
+Prometo aprender de mis fallos y darte la mejor versión de mí.  
+
+Con amor infinito,  
+Emanuel`;
+
+  let j=0;
+  function typeFinal(){
+    if(j<msg.length){
+      fullText.textContent += msg.charAt(j);
+      j++;
+      setTimeout(typeFinal,40);
+    }
+  }
+  typeFinal();
+
+  launchFloatingHearts(40);
+}
+
+function launchFloatingHearts(n){
+  const rect=heartsContainer.getBoundingClientRect();
+  for(let i=0;i<n;i++){
+    const size=10+Math.random()*28;
+    const x=Math.random()*(rect.width-size);
+    const el=document.createElement('div');
+    el.className='heart floating';
+    el.style.left=x+'px';
+    el.style.bottom='-20px';
+    el.style.fontSize=(size*0.6)+'px';
+    el.textContent='❤';
+    heartsContainer.appendChild(el);
+    el.addEventListener('animationend',()=>el.remove());
+  }
+}
+startBtn.addEventListener('click',startGame);
+
+/* --- Música --- */
+document.getElementById('playMusic').addEventListener('click',()=>{document.getElementById('bgMusic').play();});
+document.getElementById('pauseMusic').addEventListener('click',()=>{document.getElementById('bgMusic').pause();});
+
+/* --- Botón de Confeti --- */
+document.getElementById("toggleConfetti").addEventListener("click", () => {
+  launchFloatingHearts(50);
+});
+
+/* --- Botón de Descargar PDF --- */
+document.getElementById("downloadBtn").addEventListener("click", () => {
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF();
+  const message = fullText.textContent.trim() || text;
+  doc.setFont("Helvetica","normal");
+  doc.setFontSize(14);
+  let y=20; const lineHeight=8;
+  message.split("\n").forEach(line=>{
+    doc.text(line,20,y);
+    y+=lineHeight;
+  });
+  doc.save("Carta_para_Sofi.pdf");
+});
+</script>
+</body>
+</html>
